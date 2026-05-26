@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Nuevo usuario - IoT-Guardian{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Nuevo usuario</h1>
+    <a href="/usuarios" class="btn btn-secundario">← Volver</a>
+</div>
+
+<div class="tarjeta" style="max-width:480px;">
+    <h2>Crear cuenta</h2>
+    {% if error %}
+    <div class="flash error">{{ error }}</div>
+    {% endif %}
+    <form method="POST">
+        <div class="campo">
+            <label>Nombre de usuario</label>
+            <input type="text" name="usuario" required minlength="3"
+                   value="{{ request.form.get('usuario', '') }}"
+                   autocomplete="off" autofocus>
+        </div>
+        <div class="campo">
+            <label>Rol</label>
+            <select name="rol" style="width:100%; padding:10px 12px; border-radius:7px;
+                    border:1px solid var(--borde2); background:var(--superficie);
+                    color:var(--texto); font-size:14px;">
+                <option value="lectura">Solo lectura - puede ver escaneos y vulnerabilidades</option>
+                <option value="admin">Administrador - acceso completo</option>
+            </select>
+        </div>
+        <div class="campo">
+            <label>Contraseña</label>
+            <input type="password" name="clave" required minlength="8" autocomplete="new-password">
+            <div class="ayuda">Mínimo 8 caracteres.</div>
+        </div>
+        <div class="campo">
+            <label>Confirmar contraseña</label>
+            <input type="password" name="confirmacion" required autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primario">Crear usuario</button>
+    </form>
+</div>
+{% endblock %}

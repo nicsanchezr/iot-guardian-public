@@ -1,0 +1,600 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t("vuln.titulo") }} {{ ip }} - IoT-Guardian{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>{{ t("vuln.titulo") }} - <span class="monospace">{{ ip }}</span></h1>
+    <a href="/escaneos/{{ id_escaneo }}" class="btn btn-secundario">{{ t("vuln.volver") }}</a>
+</div>
+
+<!-- Tarjeta de información del dispositivo -->
+{% if dispositivo %}
+<div class="tarjeta" style="margin-bottom:20px;">
+    <div style="display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start;">
+        <div style="flex:1; min-width:200px;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--texto3);
+                        letter-spacing:0.06em; margin-bottom:4px;">
+                {{ t("detalle.col_tipo") }}
+            </div>
+            <div style="font-size:14px; font-weight:600;">
+                {{ dispositivo.tipo or 'desconocido' }}
+            </div>
+        </div>
+        {% if dispositivo.nombre_equipo %}
+        <div style="flex:1; min-width:200px;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--texto3);
+                        letter-spacing:0.06em; margin-bottom:4px;">Hostname</div>
+            <div style="font-size:13px; font-family:monospace;">{{ dispositivo.nombre_equipo }}</div>
+        </div>
+        {% endif %}
+        {% if dispositivo.mac %}
+        <div style="flex:1; min-width:200px;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--texto3);
+                        letter-spacing:0.06em; margin-bottom:4px;">MAC</div>
+            <div style="font-size:13px; font-family:monospace;">{{ dispositivo.mac }}</div>
+        </div>
+        {% endif %}
+        <div style="flex:1; min-width:200px;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--texto3);
+                        letter-spacing:0.06em; margin-bottom:4px;">
+                {{ t("detalle.col_fabricante") }}
+            </div>
+            <div style="font-size:13px;">{{ dispositivo.fabricante or 'Desconocido' }}</div>
+        </div>
+        {% if dispositivo.sistema_operativo %}
+        {% set so_str = dispositivo.sistema_operativo | string | lower %}
+        {% set es_os_conocido = (
+            'linux' in so_str or 'windows' in so_str or
+            'freebsd' in so_str or 'ios' in so_str or
+            'darwin' in so_str or 'android' in so_str or
+            'ubuntu' in so_str or 'debian' in so_str or
+            'vmware' in so_str or 'esxi' in so_str or
+            'lwip' in so_str or so_str == ''
+        ) %}
+        {% set so_inconsistente = dispositivo.sistema_operativo and not es_os_conocido %}
+        <div style="flex:1; min-width:200px;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--texto3);
+                        letter-spacing:0.06em; margin-bottom:4px;">
+                {{ t("detalle.col_so") }}
+            </div>
+            <div style="font-size:13px; display:flex; align-items:center; gap:6px;">
+                {{ dispositivo.sistema_operativo }}
+                {% if so_inconsistente %}
+                <span title="{% if idioma == 'en' %}OS fingerprint likely inaccurate. IoT devices with minimal TCP/IP stacks (ESP32, Tuya, microcontrollers) are often misidentified by Nmap as printers or other devices. Use the hostname and device type as more reliable indicators.{% else %}Fingerprint de SO probablemente incorrecto. Los dispositivos IoT con stacks TCP/IP minimalistas (ESP32, Tuya, microcontroladores) suelen ser identificados erroneamente por Nmap como impresoras u otros dispositivos. Use el hostname y tipo de dispositivo como indicadores mas fiables.{% endif %}"
+                      style="cursor:help; color:#f59e0b; font-size:14px; flex-shrink:0;">⚠</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        {% if dispositivo.puertos_abiertos %}
+        <div style="flex:1; min-width:200px;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--texto3);
+                        letter-spacing:0.06em; margin-bottom:4px;">
+                {{ t("detalle.col_puertos") }}
+            </div>
+            <div style="font-size:13px; font-family:monospace;">
+                {{ dispositivo.puertos_abiertos | join(', ') }}
+            </div>
+        </div>
+        {% endif %}
+        {% if puntuacion %}
+        <div style="flex:1; min-width:140px;">
+            <div style="font-size:11px; text-transform:uppercase; color:var(--texto3);
+                        letter-spacing:0.06em; margin-bottom:4px;">
+                {{ t("detalle.col_riesgo") }}
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span class="nivel {{ puntuacion.nivel_riesgo }}">
+                    {{ t('nivel.' + puntuacion.nivel_riesgo | lower) if puntuacion.nivel_riesgo else '' }}
+                </span>
+                <span style="font-size:14px; font-weight:700;">
+                    {{ "%.2f"|format(puntuacion.puntuacion_total) }} / 10
+                </span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% set cves = vulnerabilidades | selectattr('tipo', 'equalto', 'cve') | list %}
+{% set cves_legacy = vulnerabilidades | selectattr('tipo', 'equalto', 'cve_legacy') | list %}
+{% set avisos = vulnerabilidades | selectattr('tipo', 'equalto', 'aviso_generico') | list %}
+{% set configs = vulnerabilidades | selectattr('tipo', 'equalto', 'configuracion') | list %}
+{% set en_kev = cves | selectattr('en_catalogo_kev') | list %}
+
+<div class="metricas">
+    <div class="metrica">
+        <div class="valor">{{ vulnerabilidades | length }}</div>
+        <div class="etiq">{{ t("vuln.total") }}</div>
+    </div>
+    <div class="metrica critico">
+        <div class="valor">{{ cves | length }}</div>
+        <div class="etiq">{{ t("vuln.cves") }}</div>
+    </div>
+    <div class="metrica alto">
+        <div class="valor">{{ en_kev | length }}</div>
+        <div class="etiq">{{ t("vuln.kev") }}</div>
+    </div>
+    <div class="metrica medio">
+        <div class="valor">{{ configs | length }}</div>
+        <div class="etiq">{{ t("vuln.config") }}</div>
+    </div>
+</div>
+
+<!-- Panel IA -->
+<div class="tarjeta" id="panel-ia">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+            <h2 style="margin-bottom:4px; border:none; padding:0;">{{ t("vuln.analisis_ia") }}</h2>
+            <p style="font-size:12px; color:var(--texto2); margin:0;">{{ t("vuln.analisis_ia_desc") }}</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="sel-idioma-ia" style="padding:6px 10px; border-radius:7px;
+                    border:1px solid var(--borde2); background:var(--superficie);
+                    color:var(--texto); font-size:13px; cursor:pointer;">
+                <option value="es" {% if idioma == 'es' %}selected{% endif %}>🇪🇸 Español</option>
+                <option value="en" {% if idioma == 'en' %}selected{% endif %}>🇬🇧 English</option>
+            </select>
+            <button id="btn-ia" onclick="solicitarAnalisis()" class="btn btn-primario" style="min-width:160px;">
+                {{ t("vuln.btn_analizar") }}
+            </button>
+            {% if usuario_es_admin %}
+            <button id="btn-reanalizar" onclick="reanalizar()" class="btn btn-secundario" style="display:none;">
+                {{ t("vuln.btn_regenerar") }}
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    <!-- Prompt personalizado -->
+    <div style="margin-top:14px; display:flex; gap:8px; align-items:flex-start;">
+        <input type="text" id="prompt-custom"
+               placeholder="{{ 'Add a specific question for the AI (optional)...' if idioma == 'en' else 'Añade una pregunta específica para la IA (opcional)...' }}"
+               style="flex:1; padding:8px 12px; border-radius:7px; border:1px solid var(--borde2);
+                      background:var(--superficie); color:var(--texto); font-size:12px; outline:none;">
+    </div>
+
+    <div id="resultado-ia" style="margin-top:16px; display:none;">
+        <div id="ia-cargando" style="display:none; color:var(--texto2); font-size:13px; padding:12px 0;">
+            {{ t("vuln.cargando") }}
+        </div>
+        <div id="ia-contenido" style="display:none;">
+            <div id="ia-cache-aviso" style="display:none; font-size:11px; color:var(--texto3); margin-bottom:8px; text-align:right;">
+                {{ t("vuln.desde_cache") }}
+            </div>
+            <div id="ia-texto" style="font-size:13px; line-height:1.7; background:var(--superficie2);
+                 border-radius:8px; padding:16px; border:1px solid var(--borde); white-space:pre-wrap;"></div>
+            <div id="ia-modelo" style="font-size:11px; color:var(--texto3); margin-top:8px; text-align:right;"></div>
+            <div style="background:var(--superficie2); border:1px solid var(--borde);
+                        border-radius:6px; padding:10px 12px; margin-top:10px;
+                        font-size:11px; color:var(--texto2); line-height:1.5;">
+                ⚠ {% if idioma == 'en' %}
+                <strong>Disclaimer:</strong> This analysis is generated by an AI model and may contain errors or inaccuracies.
+                The information provided is based on generic knowledge and may not reflect the specific context of your environment.
+                Use it as a starting point for deeper research, not as a definitive conclusion.
+                Always verify findings with official sources (NVD, vendor advisories) before taking action.
+                {% else %}
+                <strong>Aviso:</strong> Este análisis es generado por un modelo de IA y puede contener errores o inexactitudes.
+                La información proporcionada se basa en conocimiento genérico y puede no reflejar el contexto específico de tu entorno.
+                Úsala como punto de partida para una investigación más profunda, no como conclusión definitiva.
+                Verifica siempre los hallazgos con fuentes oficiales (NVD, avisos del fabricante) antes de tomar acción.
+                {% endif %}
+            </div>
+        </div>
+        <div id="ia-error" style="display:none; background:#fef2f2; border:1px solid #fecaca;
+             border-radius:8px; padding:12px 16px; font-size:13px; color:#991b1b;"></div>
+    </div>
+</div>
+
+{% if avisos %}
+{% set tipo_disp = avisos[0].descripcion if avisos[0].descripcion|length < 50 else '' %}
+<div style="background:#fffbeb; border:1px solid #f6e05e; border-radius:8px;
+            padding:14px 16px; margin-bottom:20px; font-size:13px; color:#744210;">
+    <strong>{{ t("vuln.aviso_parcial_titulo") }}</strong><br>
+    {% if idioma == 'en' %}
+    The manufacturer of this device could not be identified{% if tipo_disp %} (detected type: <strong>{{ tipo_disp }}</strong>){% endif %}.
+    The CVEs shown correspond to a generic search by device type and may not reflect the actual state of the installed software.
+    Devices such as ESP32, Raspberry Pi or others with an unregistered OUI may fall into this category.
+    It is recommended to manually verify the listed CVEs against the device firmware or OS version.
+    {% else %}
+    El fabricante de este dispositivo no pudo ser identificado{% if tipo_disp %} (tipo detectado: <strong>{{ tipo_disp }}</strong>){% endif %}.
+    Los CVEs mostrados corresponden a una búsqueda genérica por tipo de dispositivo y pueden no reflejar el estado real del software instalado.
+    Dispositivos como ESP32, Raspberry Pi u otros de fabricante no registrado en la base OUI pueden caer en esta categoría.
+    Se recomienda verificar manualmente los CVEs listados contra la versión de firmware o sistema operativo del dispositivo.
+    {% endif %}
+</div>
+{% endif %}
+
+{% if not cves and not cves_legacy and not configs %}
+<div class="tarjeta">
+    <div class="vacio">
+        <div class="icono">✅</div>
+        <p>{{ t("vuln.sin_vulns") }}</p>
+    </div>
+</div>
+{% else %}
+
+{% if cves %}
+<div class="tarjeta">
+    <h2>{{ t("vuln.cves_detectados") }} ({{ cves | length }})</h2>
+    <div class="tabla-scroll"><table>
+        <thead>
+            <tr>
+                <th>{{ t("vuln.col_cve") }}</th>
+                <th>{{ t("vuln.col_cvss") }}</th>
+                <th>{{ t("vuln.col_epss") }}</th>
+                <th>{{ t("vuln.col_kev") }}</th>
+                <th>{{ t("vuln.col_desc") }}</th>
+                <th style="width:40px"></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for v in cves | sort(attribute='puntuacion_cvss', reverse=true) %}
+            <tr>
+                <td>
+                    <a href="https://nvd.nist.gov/vuln/detail/{{ v.id_cve }}"
+                       target="_blank" class="monospace">{{ v.id_cve }}</a>
+                </td>
+                <td>
+                    {% if v.puntuacion_cvss >= 9.0 %}
+                        <span class="nivel CRÍTICO">{{ v.puntuacion_cvss }}</span>
+                    {% elif v.puntuacion_cvss >= 7.0 %}
+                        <span class="nivel ALTO">{{ v.puntuacion_cvss }}</span>
+                    {% elif v.puntuacion_cvss >= 4.0 %}
+                        <span class="nivel MEDIO">{{ v.puntuacion_cvss }}</span>
+                    {% else %}
+                        <span class="nivel BAJO">{{ v.puntuacion_cvss }}</span>
+                    {% endif %}
+                </td>
+                <td class="text-gris">
+                    {% if v.probabilidad_epss %}{{ "%.1f"|format(v.probabilidad_epss * 100) }}%{% else %}-{% endif %}
+                </td>
+                <td>
+                    {% if v.en_catalogo_kev %}
+                        <span class="nivel CRÍTICO">⚠ KEV</span>
+                    {% endif %}
+                </td>
+                <td style="font-size:12px; max-width:400px;">
+                    {% set es_espanol = v.descripcion and (
+                        ' el ' in v.descripcion|lower or ' la ' in v.descripcion|lower or
+                        ' los ' in v.descripcion|lower or ' una ' in v.descripcion|lower or
+                        ' permite ' in v.descripcion|lower or ' versión ' in v.descripcion|lower
+                    ) %}
+                    <span style="display:inline-block; padding:1px 5px; border-radius:3px;
+                                 font-size:10px; font-weight:700; margin-bottom:4px;
+                                 {% if es_espanol %}background:#dbeafe;color:#1d4ed8;
+                                 {% else %}background:#f1f5f9;color:#64748b;{% endif %}">
+                        {{ 'ESP' if es_espanol else 'ENG' }}
+                    </span><br>
+                    <span class="desc-corta-{{ loop.index }}">
+                        {{ v.descripcion[:180] }}{% if v.descripcion|length > 180 %}<span>... <button onclick="expandirDesc({{ loop.index }})" style="background:none;border:none;color:var(--acento);cursor:pointer;font-size:11px;padding:0;font-weight:600;">{{ t("vuln.ver_mas") }}</button></span>{% endif %}
+                    </span>
+                    <span class="desc-completa-{{ loop.index }}" style="display:none;">
+                        {{ v.descripcion }}
+                        <button onclick="contraerDesc({{ loop.index }})" style="background:none;border:none;color:var(--acento);cursor:pointer;font-size:11px;padding:0;font-weight:600;margin-left:4px;">{{ t("vuln.ver_menos") }}</button>
+                    </span>
+                </td>
+                <td>
+                    <button class="btn-cve-ia"
+                            data-cve="{{ v.id_cve }}"
+                            data-desc="{{ v.descripcion | replace('"', '&quot;') | replace("'", '&#39;') | truncate(300, True, '') }}"
+                            title="{{ 'Ask AI about this CVE' if idioma == 'en' else 'Preguntar a la IA sobre este CVE' }}"
+                            style="background:none; border:1px solid var(--borde2); color:var(--acento);
+                                   border-radius:5px; padding:3px 7px; cursor:pointer; font-size:12px;">
+                        🤖
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endif %}
+
+{% if configs %}
+<div class="tarjeta">
+    <h2>{{ t("vuln.config_detectada") }} ({{ configs | length }})</h2>
+    <div class="tabla-scroll"><table>
+        <thead>
+            <tr>
+                <th>{{ t("vuln.col_id") }}</th>
+                <th>{{ t("vuln.col_cvss_est") }}</th>
+                <th>{{ t("vuln.col_desc") }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for v in configs | sort(attribute='puntuacion_cvss', reverse=true) %}
+            <tr>
+                <td class="monospace">{{ v.id_cve }}</td>
+                <td>
+                    {% if v.puntuacion_cvss >= 9.0 %}
+                        <span class="nivel CRÍTICO">{{ v.puntuacion_cvss }}</span>
+                    {% elif v.puntuacion_cvss >= 7.0 %}
+                        <span class="nivel ALTO">{{ v.puntuacion_cvss }}</span>
+                    {% else %}
+                        <span class="nivel MEDIO">{{ v.puntuacion_cvss }}</span>
+                    {% endif %}
+                </td>
+                <td style="font-size:12px;">{{ v.descripcion }}</td>
+                <td>
+                    <button class="btn-cve-ia"
+                            data-cve="{{ v.id_cve }}"
+                            data-desc="{{ v.descripcion | replace('"', '&quot;') | replace("'", '&#39;') | truncate(300, True, '') }}"
+                            title="{{ 'Ask AI about this finding' if idioma == 'en' else 'Preguntar a la IA sobre este hallazgo' }}"
+                            style="background:none; border:1px solid var(--borde2); color:var(--acento);
+                                   border-radius:5px; padding:3px 7px; cursor:pointer; font-size:12px;">
+                        🤖
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endif %}
+
+{% if cves_legacy %}
+<div class="tarjeta" style="opacity:0.85;">
+    <h2 style="color:var(--texto2);">
+        {{ t("vuln.legacy_titulo") }} ({{ cves_legacy | length }})
+        <span style="font-size:12px; font-weight:400; margin-left:8px;">
+            {{ t("vuln.legacy_no_afecta") }}
+        </span>
+    </h2>
+    <p style="font-size:12px; color:var(--texto3); margin-bottom:12px;">{{ t("vuln.legacy_desc") }}</p>
+    <div class="tabla-scroll"><table>
+        <thead>
+            <tr>
+                <th>{{ t("vuln.col_cve") }}</th>
+                <th>{{ t("vuln.col_cvss") }}</th>
+                <th>{{ t("vuln.col_epss") }}</th>
+                <th>{{ t("vuln.col_desc") }}</th>
+                <th style="width:40px"></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for v in cves_legacy | sort(attribute='puntuacion_cvss', reverse=true) %}
+            <tr style="color:var(--texto2);">
+                <td>
+                    <a href="https://nvd.nist.gov/vuln/detail/{{ v.id_cve }}"
+                       target="_blank" class="monospace" style="color:var(--texto2);">{{ v.id_cve }}</a>
+                </td>
+                <td class="text-gris">{{ v.puntuacion_cvss }}</td>
+                <td class="text-gris">{{ "%.2f"|format(v.probabilidad_epss * 100) }}%</td>
+                <td style="font-size:12px; max-width:500px;">
+                    {% set es_espanol = v.descripcion and (
+                        ' el ' in v.descripcion|lower or ' la ' in v.descripcion|lower or
+                        ' permite ' in v.descripcion|lower or ' versión ' in v.descripcion|lower
+                    ) %}
+                    <span style="display:inline-block; padding:1px 5px; border-radius:3px;
+                                 font-size:10px; font-weight:700; margin-bottom:4px;
+                                 {% if es_espanol %}background:#dbeafe;color:#1d4ed8;
+                                 {% else %}background:#f1f5f9;color:#64748b;{% endif %}">
+                        {{ 'ESP' if es_espanol else 'ENG' }}
+                    </span><br>
+                    <span class="desc-corta-l{{ loop.index }}">
+                        {{ v.descripcion[:180] }}{% if v.descripcion|length > 180 %}<span>... <button onclick="expandirDesc('l{{ loop.index }}')" style="background:none;border:none;color:var(--acento);cursor:pointer;font-size:11px;padding:0;font-weight:600;">{{ t("vuln.ver_mas") }}</button></span>{% endif %}
+                    </span>
+                    <span class="desc-completa-l{{ loop.index }}" style="display:none;">
+                        {{ v.descripcion }}
+                        <button onclick="contraerDesc('l{{ loop.index }}')" style="background:none;border:none;color:var(--acento);cursor:pointer;font-size:11px;padding:0;font-weight:600;margin-left:4px;">{{ t("vuln.ver_menos") }}</button>
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endif %}
+
+{% endif %}
+
+<script>
+const IP = "{{ ip }}";
+const ID_ESCANEO = {{ id_escaneo }};
+const MSG = {
+    analizando:       "{{ '⏳ Analyzing...' if idioma == 'en' else '⏳ Analizando...' }}",
+    listo:            "{{ t('vuln.analisis_listo') }}",
+    desde_cache:      "{{ t('vuln.desde_cache_btn') }}",
+    reintentar:       "{{ t('vuln.reintentar') }}",
+    no_config:        "{{ t('vuln.no_config_ia') }} <a href='/configuracion'>{{ t('vuln.config_link') }}</a>",
+    clave_invalida:   "{{ t('vuln.clave_invalida') }} <a href='/configuracion'>{{ t('vuln.config_link') }}</a>",
+    limite:           "{{ t('vuln.limite_alcanzado') }}",
+    timeout:          "{{ t('vuln.timeout') }}",
+    modelo_label:     "{{ t('vuln.modelo') }}",
+    desde_cache_aviso:"{{ t('vuln.desde_cache') }}",
+};
+
+function solicitarAnalisis() {
+    const btn = document.getElementById('btn-ia');
+    const resultado = document.getElementById('resultado-ia');
+    const cargando = document.getElementById('ia-cargando');
+    const contenido = document.getElementById('ia-contenido');
+    const error = document.getElementById('ia-error');
+
+    btn.disabled = true;
+    btn.textContent = MSG.analizando;
+    resultado.style.display = 'block';
+    cargando.style.display = 'block';
+    contenido.style.display = 'none';
+    error.style.display = 'none';
+
+    const promptCustom = document.getElementById('prompt-custom')?.value?.trim() || '';
+    const idioma_sel = document.getElementById('sel-idioma-ia')?.value || '{{ idioma }}';
+    const url = `/interno/analisis-ia/${IP}?escaneo=${ID_ESCANEO}&idioma=${idioma_sel}${promptCustom ? '&prompt=' + encodeURIComponent(promptCustom) : ''}`;
+    fetch(url)
+        .then(r => r.json())
+        .then(data => {
+            cargando.style.display = 'none';
+            if (data.error) {
+                let msg = data.error;
+                if (data.error === 'no_configurada') msg = MSG.no_config;
+                else if (data.error === 'clave_invalida') msg = MSG.clave_invalida;
+                else if (data.error === 'limite_alcanzado') msg = MSG.limite;
+                else if (data.error === 'timeout') msg = MSG.timeout;
+                error.innerHTML = msg;
+                error.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = MSG.reintentar;
+                return;
+            }
+            document.getElementById('ia-texto').textContent = data.analisis;
+            document.getElementById('ia-modelo').textContent = MSG.modelo_label + ' ' + data.modelo;
+            document.getElementById('ia-cache-aviso').style.display = data.desde_cache ? 'block' : 'none';
+            contenido.style.display = 'block';
+            btn.textContent = data.desde_cache ? MSG.desde_cache : MSG.listo;
+            const btnRe = document.getElementById('btn-reanalizar');
+            if (btnRe) btnRe.style.display = 'inline-flex';
+        })
+        .catch(() => {
+            cargando.style.display = 'none';
+            error.textContent = '{{ "Connection error." if idioma == "en" else "Error de conexión." }}';
+            error.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = MSG.reintentar;
+        });
+}
+
+function reanalizar() {
+    const confirm_msg = '{{ "Regenerate analysis? This will use API tokens." if idioma == "en" else "¿Regenerar el análisis? Esto consumirá tokens de tu clave API." }}';
+    if (!confirm(confirm_msg)) return;
+    const btn = document.getElementById('btn-reanalizar');
+    btn.disabled = true;
+    fetch(`/interno/analisis-ia/${IP}/borrar?escaneo=${ID_ESCANEO}`, {method:'POST'})
+        .then(() => {
+            btn.disabled = false;
+            document.getElementById('ia-contenido').style.display = 'none';
+            const btnIa = document.getElementById('btn-ia');
+            btnIa.disabled = false;
+            btnIa.textContent = '{{ t("vuln.btn_analizar") }}';
+            solicitarAnalisis();
+        });
+}
+
+// Delegación de eventos para botones CVE IA
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.btn-cve-ia');
+    if (btn) {
+        const cveId = btn.dataset.cve || '';
+        const desc = btn.dataset.desc || '';
+        preguntarCveModal(cveId, desc);
+    }
+});
+
+function preguntarCveModal(cveId, desc) {
+    document.getElementById('modal-cve-id').textContent = cveId;
+    document.getElementById('modal-cve-desc').textContent = (desc || '').substring(0, 200) + ((desc || '').length > 200 ? '...' : '');
+    document.getElementById('modal-cve-prompt').value = '';
+    document.getElementById('modal-cve-resultado').style.display = 'none';
+    document.getElementById('modal-cve-resultado').textContent = '';
+    document.getElementById('modal-cve').style.display = 'flex';
+    setTimeout(() => document.getElementById('modal-cve-prompt').focus(), 50);
+    // guardar cve actual para la consulta
+    document.getElementById('modal-cve').dataset.cveId = cveId;
+    document.getElementById('modal-cve').dataset.desc = desc || '';
+    document.getElementById('modal-cve').style.display = 'flex';
+}
+
+function cerrarModalCve() {
+    document.getElementById('modal-cve').style.display = 'none';
+}
+
+async function consultarCveIa() {
+    const btn = document.getElementById('btn-consultar-cve');
+    const resultado = document.getElementById('modal-cve-resultado');
+    const modal = document.getElementById('modal-cve');
+    const prompt = document.getElementById('modal-cve-prompt').value;
+    const idioma = document.getElementById('sel-idioma-ia') ?
+        document.getElementById('sel-idioma-ia').value : '{{ idioma }}';
+
+    btn.disabled = true;
+    btn.textContent = '⏳...';
+    resultado.style.display = 'block';
+    resultado.textContent = '{{ "Generating analysis..." if idioma == "en" else "Generando análisis..." }}';
+    resultado.style.background = 'var(--superficie2)';
+
+    try {
+        const resp = await fetch(`/interno/analisis-ia/${IP}/cve?escaneo=${ID_ESCANEO}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                cve_id: modal.dataset.cveId,
+                descripcion: modal.dataset.desc,
+                prompt: prompt,
+                idioma: idioma,
+            })
+        });
+        const data = await resp.json();
+        if (data.error) {
+            resultado.textContent = '❌ ' + (data.error === 'no_configurada'
+                ? '{{ "No API key configured." if idioma == "en" else "Sin clave API configurada." }}'
+                : data.error);
+            resultado.style.background = '#fef2f2';
+        } else {
+            resultado.textContent = data.analisis;
+            resultado.style.background = 'var(--superficie2)';
+        }
+    } catch(e) {
+        resultado.textContent = '❌ {{ "Connection error." if idioma == "en" else "Error de conexión." }}';
+    }
+    btn.disabled = false;
+    btn.textContent = '{{ "Ask AI" if idioma == "en" else "Consultar IA" }}';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('modal-cve');
+    if (modal) modal.addEventListener('click', function(e) {
+        if (e.target === this) cerrarModalCve();
+    });
+});
+
+function expandirDesc(id) {
+    document.querySelector('.desc-corta-' + id).style.display = 'none';
+    document.querySelector('.desc-completa-' + id).style.display = 'inline';
+}
+function contraerDesc(id) {
+    document.querySelector('.desc-completa-' + id).style.display = 'none';
+    document.querySelector('.desc-corta-' + id).style.display = 'inline';
+}
+</script>
+
+<!-- Modal consulta CVE específica -->
+<div id="modal-cve" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6);
+     z-index:300; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:var(--superficie); border-radius:12px; padding:24px 28px;
+                width:100%; max-width:560px; box-shadow:var(--sombra-md);
+                border:1px solid var(--borde); max-height:90vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="font-size:15px; font-weight:700;">
+                🤖 {% if idioma == 'en' %}AI Analysis{% else %}Análisis IA{% endif %} -
+                <span id="modal-cve-id" class="monospace" style="color:var(--acento);"></span>
+            </h3>
+            <button onclick="cerrarModalCve()"
+                    style="background:none; border:none; cursor:pointer; font-size:18px; color:var(--texto2);">✕</button>
+        </div>
+        <div id="modal-cve-desc" style="font-size:12px; color:var(--texto2); margin-bottom:14px;
+             background:var(--superficie2); padding:8px 12px; border-radius:6px;
+             border-left:3px solid var(--borde2);"></div>
+        <div style="margin-bottom:12px;">
+            <label style="font-size:12px; font-weight:600; color:var(--texto2); display:block; margin-bottom:6px;">
+                {% if idioma == 'en' %}Additional question (optional):{% else %}Pregunta adicional (opcional):{% endif %}
+            </label>
+            <input type="text" id="modal-cve-prompt"
+                   placeholder="{% if idioma == 'en' %}E.g.: How to detect if it has been exploited?{% else %}Ej: ¿Cómo detectar si fue explotada?{% endif %}"
+                   style="width:100%; padding:8px 12px; border-radius:6px; border:1px solid var(--borde2);
+                          background:var(--superficie); color:var(--texto); font-size:13px; outline:none;"
+                   onkeydown="if(event.key==='Enter') consultarCveIa()">
+        </div>
+        <button id="btn-consultar-cve" onclick="consultarCveIa()" class="btn btn-primario" style="width:100%; margin-bottom:12px;">
+            {% if idioma == 'en' %}Ask AI{% else %}Consultar IA{% endif %}
+        </button>
+        <div id="modal-cve-resultado" style="display:none; font-size:12px; line-height:1.7;
+             background:var(--superficie2); border-radius:8px; padding:14px;
+             border:1px solid var(--borde); white-space:pre-wrap; max-height:300px; overflow-y:auto;"></div>
+        <div style="margin-top:10px; font-size:10px; color:var(--texto3); line-height:1.4;">
+            ⚠ {% if idioma == 'en' %}AI-generated content. May contain errors. Use as a research starting point only.
+            {% else %}Contenido generado por IA. Puede contener errores. Usar solo como punto de partida para investigación.{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

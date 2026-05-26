@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="{{ idioma }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}IoT-Guardian{% endblock %}</title>
+    <style>
+        /* ── Reset ── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* ── Variables de tema ── */
+        :root {
+            --bg:          #f0f4f8;
+            --superficie:  #ffffff;
+            --superficie2: #f8fafc;
+            --texto:       #1e293b;
+            --texto2:      #64748b;
+            --texto3:      #94a3b8;
+            --acento:      #2563eb;
+            --acento2:     #1d4ed8;
+            --borde:       #e2e8f0;
+            --borde2:      #cbd5e1;
+            --raya:        #f8fafc;
+            --sombra:      0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+            --sombra-md:   0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+            --nav-bg:      #0f172a;
+            --nav-texto:   #94a3b8;
+            --nav-activo:  #2563eb;
+            --radio:       10px;
+        }
+        body.oscuro {
+            --bg:          #0b0f1a;
+            --superficie:  #131929;
+            --superficie2: #1a2235;
+            --texto:       #e2e8f0;
+            --texto2:      #94a3b8;
+            --texto3:      #64748b;
+            --acento:      #3b82f6;
+            --acento2:     #2563eb;
+            --borde:       #1e2d45;
+            --borde2:      #243352;
+            --raya:        #161e30;
+            --sombra:      0 1px 3px rgba(0,0,0,0.4);
+            --sombra-md:   0 4px 6px rgba(0,0,0,0.5);
+            --nav-bg:      #080c14;
+            --nav-texto:   #64748b;
+        }
+
+        /* ── Base ── */
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--texto);
+            font-size: 14px;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        main { flex: 1; }
+
+        /* ── Barra de navegación ── */
+        nav {
+            background: var(--nav-bg);
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            height: 56px;
+            gap: 4px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .nav-marca {
+            font-size: 16px;
+            font-weight: 700;
+            color: #60a5fa;
+            text-decoration: none;
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: -0.3px;
+            white-space: nowrap;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+        .nav-links a {
+            color: var(--nav-texto);
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: background 0.15s, color 0.15s;
+            white-space: nowrap;
+        }
+        .nav-links a:hover { background: rgba(255,255,255,0.07); color: #e2e8f0; }
+        .nav-links a.activo { background: rgba(37,99,235,0.25); color: #60a5fa; }
+
+        .nav-dropdown { position: relative; }
+        .nav-dropdown-btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--nav-texto);
+            border-radius: 6px;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .nav-dropdown-btn:hover { background: rgba(255,255,255,0.12); }
+        .nav-dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 6px);
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            box-shadow: var(--sombra-md);
+            min-width: 160px;
+            padding: 6px;
+            z-index: 200;
+        }
+        .nav-dropdown-menu.abierto { display: block; }
+        .nav-dropdown-menu a {
+            display: block;
+            padding: 8px 12px;
+            border-radius: 5px;
+            color: var(--texto);
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .nav-dropdown-menu a:hover { background: var(--raya); }
+
+        .nav-fin {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-usuario {
+            color: var(--nav-texto);
+            font-size: 12px;
+            display: none;
+        }
+        @media (min-width: 480px) { .nav-usuario { display: block; } }
+
+        .nav-logout {
+            color: #f87171;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 4px 8px;
+            border-radius: 5px;
+            transition: background 0.15s;
+            white-space: nowrap;
+        }
+        .nav-logout:hover { background: rgba(248,113,113,0.1); }
+
+        .btn-tema {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--nav-texto);
+            border-radius: 6px;
+            padding: 5px 9px;
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1;
+            transition: background 0.15s;
+        }
+        .btn-tema:hover { background: rgba(255,255,255,0.12); }
+
+        /* Menú hamburguesa en móvil */
+        .nav-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--nav-texto);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+            margin-right: 4px;
+        }
+        @media (max-width: 640px) {
+            .nav-toggle { display: block; }
+            .nav-links {
+                display: none;
+                position: absolute;
+                top: 56px;
+                left: 0;
+                right: 0;
+                background: var(--nav-bg);
+                flex-direction: column;
+                align-items: stretch;
+                padding: 8px;
+                border-bottom: 1px solid rgba(255,255,255,0.05);
+                gap: 2px;
+            }
+            .nav-links.abierto { display: flex; }
+            .nav-links a { padding: 10px 14px; }
+        }
+
+        /* ── Contenedor ── */
+        .contenedor {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 16px;
+            width: 100%;
+        }
+
+        /* ── Flash ── */
+        .flash {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            border: 1px solid transparent;
+        }
+        .flash.ok    { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+        .flash.error { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+        body.oscuro .flash.ok    { background: #052e16; color: #86efac; border-color: #166534; }
+        body.oscuro .flash.error { background: #2d0a0a; color: #fca5a5; border-color: #7f1d1d; }
+
+        /* ── Tarjetas ── */
+        .tarjeta {
+            background: var(--superficie);
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--borde);
+        }
+        .tarjeta h2 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--texto2);
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--borde);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        /* ── Métricas ── */
+        .metricas {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .metrica {
+            background: var(--superficie);
+            border-radius: var(--radio);
+            padding: 16px 18px;
+            box-shadow: var(--sombra);
+            border: 1px solid var(--borde);
+            border-top: 3px solid var(--acento);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .metrica:hover { transform: translateY(-1px); box-shadow: var(--sombra-md); }
+        .metrica.critico { border-top-color: #ef4444; }
+        .metrica.alto    { border-top-color: #f97316; }
+        .metrica.medio   { border-top-color: #eab308; }
+        .metrica.bajo    { border-top-color: #22c55e; }
+        .metrica .valor  {
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--texto);
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+        .metrica .etiq { font-size: 11px; color: var(--texto2); text-transform: uppercase; letter-spacing: 0.05em; }
+
+        /* ── Tablas responsivas ── */
+        .tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 480px; }
+        th {
+            background: var(--superficie2);
+            color: var(--texto2);
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            border-bottom: 2px solid var(--borde);
+            white-space: nowrap;
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--borde);
+            color: var(--texto);
+            vertical-align: middle;
+        }
+        tr:hover td { background: var(--raya); }
+        tr:last-child td { border-bottom: none; }
+
+        /* ── Etiquetas de nivel ── */
+        .nivel {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 99px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+        .nivel.CRÍTICO { background: #fef2f2; color: #dc2626; }
+        .nivel.ALTO    { background: #fff7ed; color: #ea580c; }
+        .nivel.MEDIO   { background: #fefce8; color: #ca8a04; }
+        .nivel.BAJO    { background: #f0fdf4; color: #16a34a; }
+        body.oscuro .nivel.CRÍTICO { background: #2d0a0a; color: #f87171; }
+        body.oscuro .nivel.ALTO    { background: #2c1403; color: #fb923c; }
+        body.oscuro .nivel.MEDIO   { background: #1c1700; color: #facc15; }
+        body.oscuro .nivel.BAJO    { background: #052e16; color: #4ade80; }
+
+        /* ── Badges de estado ── */
+        .estado {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .estado::before { content: ''; width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+        .estado.cancelado { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
+        .estado.completado  { background: #f0fdf4; color: #16a34a; }
+        .estado.cancelado { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
+        .estado.completado::before  { background: #16a34a; }
+        .estado.en_progreso { background: #eff6ff; color: #2563eb; }
+        .estado.en_progreso::before { background: #2563eb; animation: pulso 1s infinite; }
+        .estado.en_cola     { background: #fefce8; color: #ca8a04; }
+        .estado.en_cola::before     { background: #ca8a04; }
+        .estado.error       { background: #fef2f2; color: #dc2626; }
+        .estado.error::before       { background: #dc2626; }
+        .estado.pendiente   { background: var(--superficie2); color: var(--texto2); }
+        .estado.pendiente::before   { background: var(--texto3); }
+        body.oscuro .estado.cancelado { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
+        .estado.completado  { background: #052e16; color: #4ade80; }
+        body.oscuro .estado.en_progreso { background: #0c1a3d; color: #60a5fa; }
+        body.oscuro .estado.en_cola     { background: #1c1700; color: #facc15; }
+        body.oscuro .estado.error       { background: #2d0a0a; color: #f87171; }
+
+        @keyframes pulso { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        /* ── Botones ── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: background 0.15s, transform 0.1s;
+            white-space: nowrap;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primario { background: var(--acento); color: white; }
+        .btn-primario:hover { background: var(--acento2); }
+        .btn-secundario { background: var(--superficie2); color: var(--texto); border: 1px solid var(--borde); }
+        .btn-secundario:hover { background: var(--borde); }
+
+        /* ── Encabezado de página ── */
+        .encabezado-pagina {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .encabezado-pagina h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--texto);
+            letter-spacing: -0.3px;
+            line-height: 1.3;
+        }
+
+        /* ── Formularios ── */
+        .campo { margin-bottom: 16px; }
+        .campo label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--texto);
+            margin-bottom: 6px;
+        }
+        .campo input[type=text],
+        .campo input[type=password] {
+            width: 100%;
+            padding: 10px 13px;
+            background: var(--superficie);
+            border: 1px solid var(--borde2);
+            border-radius: 7px;
+            font-size: 14px;
+            color: var(--texto);
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .campo input:focus {
+            border-color: var(--acento);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+        }
+        .campo .ayuda { font-size: 12px; color: var(--texto2); margin-top: 5px; }
+
+        /* ── Barra de progreso ── */
+        .progreso-contenedor {
+            background: var(--borde);
+            border-radius: 99px;
+            height: 6px;
+            margin: 12px 0;
+            overflow: hidden;
+        }
+        .progreso-barra {
+            background: var(--acento);
+            height: 6px;
+            border-radius: 99px;
+            transition: width 0.5s ease;
+        }
+
+        /* ── Vacío ── */
+        .vacio {
+            text-align: center;
+            padding: 56px 24px;
+            color: var(--texto3);
+        }
+        .vacio .icono { font-size: 44px; margin-bottom: 12px; display: block; }
+        .vacio p { font-size: 15px; color: var(--texto2); }
+
+        /* ── Utilidades ── */
+        a { color: var(--acento); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .text-gris { color: var(--texto2); }
+        .monospace { font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace; font-size: 12px; }
+
+        /* ── Footer ── */
+        footer {
+            background: var(--nav-bg);
+            color: var(--texto3);
+            text-align: center;
+            padding: 24px 20px;
+            font-size: 12px;
+            margin-top: auto;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            line-height: 2;
+        }
+        footer .pie-inner { max-width: 860px; margin: 0 auto; }
+        footer strong { color: #60a5fa; }
+        footer a { color: #60a5fa; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+        footer .pie-sep { border-top: 1px solid rgba(255,255,255,0.06); padding-top: 12px; margin-top: 8px; }
+        @media (max-width: 480px) {
+            footer { font-size: 11px; line-height: 1.9; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <button class="nav-toggle" onclick="toggleNav()" aria-label="Menú">☰</button>
+    <a class="nav-marca" href="/">🛡 IoT-Guardian</a>
+    <div class="nav-links" id="nav-links">
+        <a href="/" {% if request.endpoint == 'panel_principal' %}class="activo"{% endif %}>{{ t("nav.panel") }}</a>
+        <a href="/escaneos" {% if request.endpoint == 'listar_escaneos' %}class="activo"{% endif %}>{{ t("nav.escaneos") }}</a>
+        <a href="/escaneos/nuevo" {% if request.endpoint == 'nuevo_escaneo' %}class="activo"{% endif %}>{{ t("nav.nuevo") }}</a>
+    </div>
+    <div class="nav-fin">
+        {% if session.get('autenticado') %}
+        {% if session.get('rol') == 'admin' %}
+        <a href="/usuarios" {% if request.endpoint in ['listar_usuarios','nuevo_usuario'] %}class="activo"{% endif %}
+           style="color:var(--nav-texto); text-decoration:none; padding:6px 10px; border-radius:6px; font-size:13px; font-weight:500;">{{ t("nav.usuarios") }}</a>
+        {% endif %}
+        <a href="/configuracion" {% if request.endpoint == 'configuracion' %}class="activo"{% endif %}
+           style="color:var(--nav-texto); text-decoration:none; padding:6px 10px; border-radius:6px; font-size:13px; font-weight:500;">{{ t("nav.config") }}</a>
+        <!-- Dropdown usuario -->
+        <div class="nav-dropdown" id="nav-dropdown-wrapper">
+            <button onclick="toggleDropdown()" class="nav-dropdown-btn">
+                {{ session.get('usuario', '') }} ▾
+            </button>
+            <div class="nav-dropdown-menu" id="nav-dropdown-menu">
+                <a href="/perfil">⚙ {{ 'Settings' if idioma == 'en' else 'Ajustes' }}</a>
+                <a href="/logout" style="color:#f87171;">{{ '↪ Sign out' if idioma == 'en' else '↪ Salir' }}</a>
+            </div>
+        </div>
+        {% endif %}
+        <a href="/idioma/{{ 'es' if idioma == 'en' else 'en' }}"
+           style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);
+                  color:var(--nav-texto); border-radius:6px; padding:5px 9px;
+                  font-size:12px; font-weight:700; text-decoration:none; line-height:1;"
+           title="{{ 'Cambiar a Español' if idioma == 'en' else 'Switch to English' }}">
+            {{ 'ES' if idioma == 'en' else 'EN' }}
+        </a>
+        <button id="btn-tema" class="btn-tema" onclick="alternarTema()" title="Cambiar tema">🌙</button>
+    </div>
+</nav>
+
+<main>
+<div class="contenedor">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensaje in mensajes %}
+            <div class="flash {{ categoria }}">{{ mensaje }}</div>
+        {% endfor %}
+    {% endwith %}
+    {% block contenido %}{% endblock %}
+</div>
+</main>
+
+<footer>
+    <div class="pie-inner">
+        <div>
+            <strong>IoT-Guardian</strong> &middot;
+            Plataforma open source de análisis de seguridad para dispositivos IoT
+        </div>
+        <div>
+            Desarrollado por <strong>Nicolás Sánchez</strong> &middot;
+            {{ t("footer.tfe") }} &middot;
+            <a href="https://www.unir.net" target="_blank">UNIR</a> &middot; 2026
+        </div>
+        <div class="pie-sep">
+            <a href="https://opensource.org/licenses/MIT" target="_blank">MIT License</a>
+            &middot; {{ t("footer.fuentes") }}
+            <a href="https://nvd.nist.gov" target="_blank">NVD</a> &middot;
+            <a href="https://www.first.org/epss" target="_blank">EPSS</a> &middot;
+            <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank">KEV</a> &middot;
+            <a href="https://attack.mitre.org" target="_blank">ATT&amp;CK</a>
+        </div>
+    </div>
+</footer>
+
+{% block scripts %}{% endblock %}
+<script>
+    // ── Tema ──────────────────────────────────────────────────────────────
+    const btn = document.getElementById('btn-tema');
+    function aplicarTema(oscuro) {
+        document.body.classList.toggle('oscuro', oscuro);
+        if (btn) btn.textContent = oscuro ? '☀️' : '🌙';
+    }
+    function alternarTema() {
+        const oscuro = !document.body.classList.contains('oscuro');
+        localStorage.setItem('tema', oscuro ? 'oscuro' : 'claro');
+        aplicarTema(oscuro);
+    }
+    (function() {
+        const g = localStorage.getItem('tema');
+        const p = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        aplicarTema(g === 'oscuro' || (!g && p));
+    })();
+
+    // ── Nav móvil ─────────────────────────────────────────────────────────
+    function toggleDropdown() {
+        document.getElementById('nav-dropdown-menu').classList.toggle('abierto');
+    }
+    document.addEventListener('click', function(e) {
+        const wrapper = document.getElementById('nav-dropdown-wrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+            const menu = document.getElementById('nav-dropdown-menu');
+            if (menu) menu.classList.remove('abierto');
+        }
+    });
+
+    function toggleNav() {
+        document.getElementById('nav-links').classList.toggle('abierto');
+    }
+    // Cerrar nav al hacer click fuera
+    document.addEventListener('click', function(e) {
+        const nav = document.getElementById('nav-links');
+        if (!nav.contains(e.target) && !e.target.closest('.nav-toggle')) {
+            nav.classList.remove('abierto');
+        }
+    });
+</script>
+</body>
+</html>

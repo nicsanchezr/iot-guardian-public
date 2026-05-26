@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t("config.titulo") }} - IoT-Guardian{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>{{ t("config.titulo") }}</h1>
+</div>
+
+<!-- ── Análisis con IA ── -->
+<!-- - Fuentes de inteligencia - -->
+<div class="tarjeta" style="max-width:600px;">
+    <h2>{% if idioma == 'en' %}Intelligence Sources{% else %}Fuentes de inteligencia{% endif %}</h2>
+    <p style="color:var(--texto2); font-size:13px; margin-bottom:20px; line-height:1.6;">
+        {% if idioma == 'en' %}
+        Configure API keys for vulnerability intelligence sources. The system works without keys
+        but with lower rate limits. NVD key increases from 5 to 50 requests per 30 seconds.
+        {% else %}
+        Configura las claves API para las fuentes de inteligencia de vulnerabilidades. El sistema
+        funciona sin claves pero con limites de peticiones mas bajos. La clave NVD aumenta
+        de 5 a 50 peticiones por 30 segundos, acelerando significativamente los escaneos.
+        {% endif %}
+    </p>
+
+    {% if tiene_nvd_key %}
+    <div style="background:var(--superficie2); border:1px solid var(--borde);
+                border-radius:8px; padding:12px 16px; margin-bottom:20px;
+                display:flex; align-items:center; gap:10px;">
+        <span style="font-size:18px;">✅</span>
+        <div>
+            <div style="font-weight:600; font-size:13px;">
+                {% if idioma == 'en' %}NVD API key configured (50 req/30s){% else %}Clave NVD configurada (50 peticiones/30 s){% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div style="background:#fffbeb; border:1px solid #f6e05e; border-radius:8px;
+                padding:10px 14px; margin-bottom:16px; font-size:12px; color:#744210;">
+        {% if idioma == 'en' %}
+        Without NVD key: 5 requests/30s (slow scans). Get a free key at
+        {% else %}
+        Sin clave NVD: 5 peticiones/30 s (escaneos lentos). Obtener clave gratuita en
+        {% endif %}
+        <a href="https://nvd.nist.gov/developers/request-an-api-key" target="_blank">nvd.nist.gov</a>.
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        <input type="hidden" name="accion" value="guardar_fuentes">
+        <div class="campo">
+            <label for="nvd_api_key">
+                {% if idioma == 'en' %}NVD API Key (NIST){% else %}Clave API NVD (NIST){% endif %}
+                {% if tiene_nvd_key %}
+                <span style="font-weight:400; color:var(--texto2);">
+                    ({% if idioma == 'en' %}leave empty to keep current{% else %}dejar vacio para mantener la actual{% endif %})
+                </span>
+                {% endif %}
+            </label>
+            <input type="password" id="nvd_api_key" name="nvd_api_key"
+                   placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                   autocomplete="off">
+            <div class="ayuda">
+                {% if idioma == 'en' %}
+                Free key, no credit card required. Processing time: 3-7 business days.
+                {% else %}
+                Clave gratuita, sin tarjeta de credito. Tiempo de procesamiento: 3-7 dias habiles.
+                {% endif %}
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primario">
+                {% if idioma == 'en' %}Save{% else %}Guardar{% endif %}
+            </button>
+            {% if tiene_nvd_key %}
+            <button type="submit" name="accion" value="borrar_nvd"
+                    class="btn btn-secundario"
+                    onclick="return confirm('{% if idioma == "en" %}Delete NVD key?{% else %}Eliminar clave NVD?{% endif %}')">
+                {% if idioma == 'en' %}Delete key{% else %}Eliminar clave{% endif %}
+            </button>
+            {% endif %}
+        </div>
+    </form>
+
+    <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--borde);">
+        <p style="font-size:12px; color:var(--texto2); line-height:1.6;">
+            <strong>EPSS (FIRST) y KEV (CISA):</strong>
+            {% if idioma == 'en' %}
+            These sources are free and do not require API keys. EPSS has a public API
+            without authentication. KEV is a JSON file downloaded directly from CISA.
+            {% else %}
+            Estas fuentes son gratuitas y no requieren clave API. EPSS tiene una API
+            publica sin autenticacion. KEV es un archivo JSON descargado directamente desde CISA.
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<!-- - Análisis con IA - -->
+<div class="tarjeta" style="max-width:600px;">
+    <h2>{{ t("config.ia_titulo") }}</h2>
+    <p style="color:var(--texto2); font-size:13px; margin-bottom:20px; line-height:1.6;">
+        {% if idioma == 'en' %}
+        IoT-Guardian can use a language model to generate contextual analysis of detected vulnerabilities with remediation suggestions. The analysis is cached and will not be repeated for subsequent queries on the same scan.
+        {% else %}
+        IoT-Guardian puede usar un modelo de lenguaje para generar un análisis contextual de las vulnerabilidades detectadas con sugerencias de remediación. El análisis se guarda en caché y no se repite en consultas posteriores al mismo escaneo.
+        {% endif %}
+    </p>
+
+    {% if tiene_api_key %}
+    <div style="background:var(--superficie2); border:1px solid var(--borde);
+                border-radius:8px; padding:12px 16px; margin-bottom:20px;
+                display:flex; align-items:center; gap:10px;">
+        <span style="font-size:18px;">✅</span>
+        <div>
+            <div style="font-weight:600; font-size:13px;">
+                {{ 'API key configured' if idioma == 'en' else 'Clave API configurada' }}
+            </div>
+            <div style="font-size:12px; color:var(--texto2);">
+                {{ 'AI analysis is available in the device vulnerability view.' if idioma == 'en' else 'El análisis IA está disponible en la vista de vulnerabilidades de cada dispositivo.' }}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        <input type="hidden" name="accion" value="guardar_ia">
+        <div class="campo">
+            <label for="ia_api_key">
+                {{ 'OpenRouter API Key' if idioma == 'en' else 'Clave API de OpenRouter' }}
+                {% if tiene_api_key %}
+                <span style="color:var(--texto2); font-weight:400;">
+                    ({{ 'leave empty to keep current' if idioma == 'en' else 'dejar vacío para mantener la actual' }})
+                </span>
+                {% endif %}
+            </label>
+            <input type="password" id="ia_api_key" name="ia_api_key"
+                   placeholder="sk-or-v1-..." autocomplete="off">
+            <div class="ayuda">
+                {% if idioma == 'en' %}
+                Get a free key at <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>.
+                Free models do not require a credit card.
+                {% else %}
+                Obtén una clave gratuita en <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>.
+                Los modelos gratuitos no requieren tarjeta de crédito.
+                {% endif %}
+            </div>
+        </div>
+        <div class="campo">
+            <label for="ia_modelo">{{ 'Model' if idioma == 'en' else 'Modelo' }}</label>
+            <input type="text" id="ia_modelo" name="ia_modelo"
+                   value="{{ modelo }}" placeholder="openrouter/auto">
+            <div class="ayuda">
+                {{ 'Recommended free models:' if idioma == 'en' else 'Modelos gratuitos recomendados:' }}
+                <code>openrouter/auto</code> ·
+                <code>google/gemma-3-12b-it:free</code> ·
+                <code>deepseek/deepseek-r1-0528:free</code>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primario">
+                {{ 'Save settings' if idioma == 'en' else 'Guardar configuración' }}
+            </button>
+            {% if tiene_api_key %}
+            <button type="submit" name="accion" value="borrar_ia"
+                    class="btn btn-secundario"
+                    onclick="return confirm('{{ 'Delete saved API key?' if idioma == 'en' else '¿Eliminar la clave API guardada?' }}')">
+                {{ 'Delete key' if idioma == 'en' else 'Eliminar clave' }}
+            </button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- ── Zona horaria ── -->
+<div class="tarjeta" style="max-width:600px;">
+    <h2>{{ t("config.zona_titulo") }}</h2>
+    <p style="color:var(--texto2); font-size:13px; margin-bottom:16px; line-height:1.6;">
+        {{ t("config.zona_desc") }}
+    </p>
+    <form method="POST">
+        <input type="hidden" name="accion" value="guardar_zona">
+        <div class="campo">
+            <label for="zona_horaria_offset">{{ t("config.zona_label") }}</label>
+            <select id="zona_horaria_offset" name="zona_horaria_offset"
+                    style="width:100%; padding:10px 12px; border-radius:7px;
+                           border:1px solid var(--borde2); background:var(--superficie);
+                           color:var(--texto); font-size:14px;">
+                {% set offset_actual = zona_offset | int %}
+                {% for h in range(-12, 15) %}
+                <option value="{{ h }}" {% if h == offset_actual %}selected{% endif %}>
+                    UTC{{ '+' if h >= 0 else '' }}{{ h }}
+                    {% if h == -5 %} - EST / Colombia / Perú
+                    {% elif h == -4 %} - CLT / Venezuela / Bolivia
+                    {% elif h == -3 %} - BRT / Argentina / Uruguay
+                    {% elif h == 0 %} - UTC
+                    {% elif h == 1 %} - CET / Madrid
+                    {% elif h == 2 %} - EET
+                    {% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primario">{{ t("config.zona_guardar") }}</button>
+    </form>
+</div>
+
+<!-- ── Privacidad ── -->
+<div class="tarjeta" style="max-width:600px;">
+    <h2>{{ t("config.privacidad_titulo") }}</h2>
+    <p style="color:var(--texto2); font-size:13px; line-height:1.6;">
+        {% if idioma == 'en' %}
+        When using AI analysis, the following technical data is sent to OpenRouter: device type, manufacturer, open ports, OS, detected CVEs and risk score.
+        <strong>No personal data or external IP addresses are sent.</strong>
+        The API key is stored in the local database. The resulting analysis is cached locally and will not be sent again.
+        {% else %}
+        Cuando se usa el análisis IA, se envían a OpenRouter los datos técnicos del dispositivo: tipo, fabricante, puertos abiertos, sistema operativo, lista de CVEs detectados y puntuación de riesgo.
+        <strong>No se envían datos personales ni direcciones IP externas.</strong>
+        La clave API se almacena en la base de datos local del sistema.
+        El análisis resultante se guarda en caché local y no vuelve a enviarse.
+        {% endif %}
+    </p>
+</div>
+{% endblock %}

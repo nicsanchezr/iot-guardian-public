@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración inicial - IoT-Guardian</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #f0f4f8;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .contenedor {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+            padding: 40px 36px;
+            width: 100%;
+            max-width: 420px;
+        }
+        .logo {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .logo .icono { font-size: 40px; display: block; margin-bottom: 8px; }
+        .logo h1 { font-size: 22px; font-weight: 700; color: #1a365d; }
+        .logo p { font-size: 13px; color: #718096; margin-top: 4px; }
+
+        .aviso-setup {
+            background: #ebf8ff;
+            border: 1px solid #bee3f8;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 24px;
+            font-size: 13px;
+            color: #2c5282;
+        }
+        .aviso-setup strong { display: block; margin-bottom: 4px; }
+
+        .campo { margin-bottom: 16px; }
+        .campo label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 6px;
+        }
+        .campo input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        .campo input:focus {
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66,153,225,0.15);
+        }
+        .campo .ayuda { font-size: 11px; color: #a0aec0; margin-top: 4px; }
+
+        .error {
+            background: #fed7d7;
+            color: #c53030;
+            border: 1px solid #fc8181;
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+        .btn {
+            width: 100%;
+            padding: 11px;
+            background: #2b6cb0;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn:hover { background: #2c5282; }
+        .nota {
+            text-align: center;
+            font-size: 11px;
+            color: #a0aec0;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="contenedor">
+    <div class="logo">
+        <span class="icono">🛡</span>
+        <h1>IoT-Guardian</h1>
+        <p>Configuración inicial</p>
+    </div>
+
+    <div class="aviso-setup">
+        <strong>Primera configuración del sistema</strong>
+        Crea la cuenta de administrador para acceder a la plataforma.
+        Esta pantalla solo aparece una vez.
+    </div>
+
+    {% if error %}
+    <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST">
+        <div class="campo">
+            <label for="usuario">Nombre de usuario</label>
+            <input type="text" id="usuario" name="usuario"
+                   placeholder="admin" minlength="3"
+                   value="{{ request.form.get('usuario', '') }}"
+                   required autofocus>
+            <div class="ayuda">Mínimo 3 caracteres.</div>
+        </div>
+        <div class="campo">
+            <label for="clave">Contraseña</label>
+            <input type="password" id="clave" name="clave"
+                   placeholder="••••••••" minlength="8" required>
+            <div class="ayuda">Mínimo 8 caracteres.</div>
+        </div>
+        <div class="campo">
+            <label for="confirmacion">Confirmar contraseña</label>
+            <input type="password" id="confirmacion" name="confirmacion"
+                   placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn">Crear cuenta y acceder</button>
+    </form>
+
+    <p class="nota">
+        Si pierdes el acceso, ejecuta desde la consola del servidor:<br>
+        <code>docker compose exec servidor python3 -m app.web.reset_admin</code>
+    </p>
+</div>
+</body>
+</html>

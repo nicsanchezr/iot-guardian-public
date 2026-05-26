@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block titulo %}Panel - IoT-Guardian{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>{{ t("panel.titulo") }}</h1>
+    <a href="/escaneos/nuevo" class="btn btn-primario">{{ t("panel.nuevo_escaneo") }}</a>
+</div>
+
+<!-- ── Métricas resumen ── -->
+<div class="metricas">
+    <div class="metrica">
+        <div class="valor">{{ total_dispositivos }}</div>
+        <div class="etiq">{{ t("panel.dispositivos") }}</div>
+    </div>
+    <div class="metrica critico">
+        <div class="valor">{{ top_riesgo | selectattr('nivel_riesgo', 'equalto', 'CRÍTICO') | list | length }}</div>
+        <div class="etiq">{{ t("panel.riesgo_critico") }}</div>
+    </div>
+    <div class="metrica alto">
+        <div class="valor">{{ top_riesgo | selectattr('nivel_riesgo', 'equalto', 'ALTO') | list | length }}</div>
+        <div class="etiq">{{ t("panel.riesgo_alto") }}</div>
+    </div>
+    <div class="metrica bajo">
+        <div class="valor">{{ total_escaneos }}</div>
+        <div class="etiq">{{ t("panel.escaneos_realizados") }}</div>
+    </div>
+</div>
+
+{% if not escaneo %}
+<!-- Sin escaneos todavía -->
+<div class="tarjeta">
+    <div class="vacio">
+        <div class="icono">🔍</div>
+        <p>{{ t("panel.sin_escaneos") }}</p>
+        <br>
+        <a href="/escaneos/nuevo" class="btn btn-primario">{{ t("panel.primer_escaneo") }}</a>
+    </div>
+</div>
+
+{% else %}
+
+<!-- ── {{ t("panel.ultimo_escaneo") }} ── -->
+<div class="tarjeta">
+    <h2>{{ t("panel.ultimo_escaneo") }}</h2>
+    <div class="tabla-scroll"><table>
+        <tr>
+            <td><strong>{{ t("detalle.red") }}</strong></td>
+            <td class="monospace">{{ escaneo.rango_cidr }}</td>
+            <td><strong>{{ t("detalle.estado") }}</strong></td>
+            <td>{% if escaneo.estado %}<span class="estado {{ escaneo.estado }}">{{ t('estado.' + escaneo.estado) }}</span>{% endif %}</td>
+        </tr>
+        <tr>
+            <td><strong>{{ t("detalle.iniciado") }}</strong></td>
+            <td>{{ escaneo.iniciado_en | fecha_legible }}</td>
+            <td><strong>{{ t("detalle.completado") }}</strong></td>
+            <td>{{ escaneo.completado_en | fecha_legible }}</td>
+        </tr>
+    </table></div>
+    <br>
+    <a href="/escaneos/{{ escaneo.id }}" class="btn btn-secundario">{{ t("panel.ver_detalle") }}</a>
+</div>
+
+<!-- ── Top dispositivos en riesgo ── -->
+{% if top_riesgo %}
+<div class="tarjeta">
+    <h2>{{ t("panel.top_riesgo") }}</h2>
+    <div class="tabla-scroll"><table>
+        <thead>
+            <tr>
+                <th>{{ t("detalle.col_ip") }}</th>
+                <th>{{ t("detalle.col_fabricante") }}</th>
+                <th>{{ t("detalle.col_tipo") }}</th>
+                <th>{{ t("panel.col_nivel") }}</th>
+                <th>{{ t("detalle.col_puntuacion") }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in top_riesgo %}
+            <tr>
+                <td class="monospace">{{ d.ip }}</td>
+                <td>{{ d.fabricante or '-' }}</td>
+                <td>{{ d.tipo or '-' }}</td>
+                <td>
+                    {% if d.nivel_riesgo %}<span class="nivel {{ d.nivel_riesgo }}">{{ t('nivel.' + d.nivel_riesgo | lower) }}</span>{% endif %}
+                </td>
+                <td><strong>{{ d.puntuacion_riesgo }}</strong> / 10</td>
+                <td>
+                    <a href="/dispositivos/{{ d.ip }}/vulnerabilidades?escaneo={{ escaneo.id }}">
+                        {{ t("vuln.titulo") }}
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endif %}
+
+<!-- ── {{ t("panel.escaneos_recientes") }} ── -->
+<div class="tarjeta">
+    <h2>{{ t("panel.escaneos_recientes") }}</h2>
+    <div class="tabla-scroll"><table>
+        <thead>
+            <tr>
+                <th>{{ t("panel.col_hash") }}</th>
+                <th>{{ t("panel.col_red") }}</th>
+                <th>{{ t("detalle.estado") }}</th>
+                <th>{{ t("panel.col_fecha") }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in escaneos_recientes %}
+            <tr>
+                <td class="text-gris">#{{ e.id }}</td>
+                <td>{{ e.nombre or e.rango_cidr }}</td>
+                <td>{% if e.estado %}<span class="estado {{ e.estado }}">{{ t('estado.' + e.estado) }}</span>{% endif %}</td>
+                <td class="text-gris">{{ e.iniciado_en | fecha_legible }}</td>
+                <td><a href="/escaneos/{{ e.id }}">{{ t("btn.ver") }}</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+
+{% endif %}
+{% endblock %}

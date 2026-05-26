@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}Mi perfil - IoT-Guardian{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Mi perfil</h1>
+</div>
+
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap:20px;">
+
+    <!-- Info de la cuenta -->
+    <div class="tarjeta">
+        <h2>Información de la cuenta</h2>
+        <table style="width:auto;">
+            <tr>
+                <td style="padding:8px 20px 8px 0; color:var(--texto2);">Usuario</td>
+                <td><strong>{{ usuario_actual }}</strong></td>
+            </tr>
+            <tr>
+                <td style="padding:8px 20px 8px 0; color:var(--texto2);">Rol</td>
+                <td>
+                    {% if usuario_es_admin %}
+                    <span style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;">ADMIN</span>
+                    {% else %}
+                    <span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;">LECTURA</span>
+                    {% endif %}
+                </td>
+            </tr>
+        </table>
+        {% if usuario_es_admin %}
+        <div style="margin-top:16px;">
+            <a href="/usuarios" class="btn btn-secundario">Gestionar usuarios</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Cambiar contraseña -->
+    <div class="tarjeta">
+        <h2>Cambiar contraseña</h2>
+        {% if error %}
+        <div class="flash error">{{ error }}</div>
+        {% endif %}
+        <form method="POST">
+            <div class="campo">
+                <label>Contraseña actual</label>
+                <input type="password" name="clave_actual" required autocomplete="current-password">
+            </div>
+            <div class="campo">
+                <label>Nueva contraseña</label>
+                <input type="password" name="clave_nueva" required minlength="8" autocomplete="new-password">
+                <div class="ayuda">Mínimo 8 caracteres.</div>
+            </div>
+            <div class="campo">
+                <label>Confirmar nueva contraseña</label>
+                <input type="password" name="confirmacion" required autocomplete="new-password">
+            </div>
+            <button type="submit" class="btn btn-primario">Actualizar contraseña</button>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

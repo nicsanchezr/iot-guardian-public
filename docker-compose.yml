@@ -1,0 +1,199 @@
+services:
+
+  # ── Servidor principal (Flask + lógica de negocio) ────────────────────
+  servidor:
+    restart: unless-stopped
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: iot_guardian_servidor
+    volumes:
+      - ./backend:/app
+      - datos_largo_plazo:/app/datos
+      - ./base-conocimiento:/app/base-conocimiento:ro
+    environment:
+      - FLASK_ENV=development
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=sqlite:////app/datos/iot_guardian.db
+      - NVD_API_KEY=${NVD_API_KEY:-}
+    ports:
+      - "5000:5000"
+    depends_on:
+      - redis
+    networks:
+      - red_interna
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # ── Trabajador asíncrono (Celery) ─────────────────────────────────────
+  trabajador:
+    restart: unless-stopped
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: iot_guardian_trabajador
+    command: celery -A app.tareas.cola worker --loglevel=info
+    volumes:
+      - ./backend:/app
+      - datos_largo_plazo:/app/datos
+      - ./base-conocimiento:/app/base-conocimiento:ro
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=sqlite:////app/datos/iot_guardian.db
+      - NVD_API_KEY=${NVD_API_KEY:-}
+    depends_on:
+      - redis
+    networks:
+      - red_interna
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+  # Variante del trabajador con acceso a red del host para ver MACs via ARP
+  # Usar con: docker compose --profile host-network up -d
+  trabajador-host:
+    restart: unless-stopped
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: iot_guardian_trabajador_host
+    command: celery -A app.tareas.cola worker --loglevel=info
+    profiles:
+      - host-network
+    volumes:
+      - ./backend:/app
+      - datos_largo_plazo:/app/datos
+      - ./base-conocimiento:/app/base-conocimiento:ro
+    environment:
+      # Redis accesible en localhost cuando se usa network_mode: host
+      - REDIS_URL=redis://127.0.0.1:6379/0
+      - DATABASE_URL=sqlite:////app/datos/iot_guardian.db
+      - NVD_API_KEY=${NVD_API_KEY:-}
+    depends_on:
+      - redis
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+  # ── Almacenamiento a corto plazo (Redis) ──────────────────────────────
+  redis:
+    restart: unless-stopped
+    image: redis:7-alpine
+    container_name: iot_guardian_redis
+    # Puerto expuesto al host para que trabajador-host (network_mode: host) pueda conectar
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - red_interna
+
+  # ── Monitor de tareas (solo desarrollo) ──────────────────────────────
+  monitor:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: iot_guardian_monitor
+    command: celery -A app.tareas.cola flower --port=5555
+    ports:
+      - "5555:5555"
+    depends_on:
+      - redis
+      - trabajador
+    networks:
+      - red_interna
+    profiles:
+      - debug
+
+  # ══════════════════════════════════════════════════════════════════════
+  # DISPOSITIVOS SIMULADOS
+  # Levantar con: docker compose --profile simulacion up -d
+  # Permiten validar el clasificador sin hardware real.
+  # ══════════════════════════════════════════════════════════════════════
+
+  sim-camara:
+    build:
+      context: ./simulacion
+      dockerfile: Dockerfile
+    container_name: iot_sim_camara
+    environment:
+      - PUERTOS=554,80,8080
+      - NOMBRE_DISPOSITIVO=Cámara IP simulada
+    networks:
+      - red_interna
+    profiles:
+      - simulacion
+
+  sim-sensor-mqtt:
+    build:
+      context: ./simulacion
+      dockerfile: Dockerfile
+    container_name: iot_sim_sensor_mqtt
+    environment:
+      - PUERTOS=1883,80
+      - NOMBRE_DISPOSITIVO=Sensor IoT MQTT simulado
+    networks:
+      - red_interna
+    profiles:
+      - simulacion
+
+  sim-router:
+    build:
+      context: ./simulacion
+      dockerfile: Dockerfile
+    container_name: iot_sim_router
+    environment:
+      - PUERTOS=23,80,443
+      - NOMBRE_DISPOSITIVO=Router Gateway simulado
+    networks:
+      - red_interna
+    profiles:
+      - simulacion
+
+  sim-impresora:
+    build:
+      context: ./simulacion
+      dockerfile: Dockerfile
+    container_name: iot_sim_impresora
+    environment:
+      - PUERTOS=9100,515,80
+      - NOMBRE_DISPOSITIVO=Impresora de red simulada
+    networks:
+      - red_interna
+    profiles:
+      - simulacion
+
+  sim-nas:
+    build:
+      context: ./simulacion
+      dockerfile: Dockerfile
+    container_name: iot_sim_nas
+    environment:
+      - PUERTOS=22,80,443,445
+      - NOMBRE_DISPOSITIVO=NAS simulado
+    networks:
+      - red_interna
+    profiles:
+      - simulacion
+
+  sim-industrial:
+    build:
+      context: ./simulacion
+      dockerfile: Dockerfile
+    container_name: iot_sim_industrial
+    environment:
+      - PUERTOS=47808,1883,80
+      - NOMBRE_DISPOSITIVO=Sensor industrial BACnet simulado
+    networks:
+      - red_interna
+    profiles:
+      - simulacion
+
+networks:
+  red_interna:
+    driver: bridge
+
+volumes:
+  datos_largo_plazo:
+    driver: local

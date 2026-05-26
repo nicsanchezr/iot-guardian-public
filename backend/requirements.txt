@@ -1,0 +1,29 @@
+# IoT-Guardian - Dependencias del backend
+# ─────────────────────────────────────────
+
+# Servidor web
+flask==3.1.0
+flask-sqlalchemy==3.1.1
+
+# Tareas asíncronas
+celery==5.4.0
+redis==5.2.1
+
+# Descubrimiento activo
+python-nmap==0.7.1
+
+# Consulta a fuentes de inteligencia abiertas
+requests==2.32.3
+requests-cache==1.2.1
+
+# Almacenamiento a largo plazo (ORM)
+sqlalchemy==2.0.36
+
+# Generación de reportes
+jinja2==3.1.5
+weasyprint==62.3
+
+# Utilidades
+python-dotenv==1.0.1
+apscheduler==3.10.4
+bcrypt==4.2.1

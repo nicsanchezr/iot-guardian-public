@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios - IoT-Guardian{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Gestión de usuarios</h1>
+    <a href="/usuarios/nuevo" class="btn btn-primario">+ Nuevo usuario</a>
+</div>
+
+<div class="tarjeta">
+    {% if usuarios %}
+    <div class="tabla-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>Usuario</th>
+                <th>Rol</th>
+                <th>Creado</th>
+                <th>Cambiar rol</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in usuarios %}
+            <tr>
+                <td>
+                    <strong>{{ u.usuario }}</strong>
+                    {% if u.usuario == usuario_actual %}
+                    <span style="font-size:11px; color:var(--texto2);"> (tú)</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if u.rol == 'admin' %}
+                    <span style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;">ADMIN</span>
+                    {% else %}
+                    <span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;">LECTURA</span>
+                    {% endif %}
+                </td>
+                <td class="text-gris">{{ u.creado_en[:10] if u.creado_en else '' }}</td>
+                <td>
+                    {% if u.usuario != usuario_actual %}
+                    <form method="POST" action="/usuarios/{{ u.usuario }}/rol"
+                          style="display:inline-flex; gap:6px; align-items:center;">
+                        <select name="rol" style="padding:4px 8px; border-radius:5px;
+                                border:1px solid var(--borde2); background:var(--superficie);
+                                color:var(--texto); font-size:12px;">
+                            <option value="admin" {% if u.rol == 'admin' %}selected{% endif %}>Admin</option>
+                            <option value="lectura" {% if u.rol == 'lectura' %}selected{% endif %}>Solo lectura</option>
+                        </select>
+                        <button type="submit" class="btn btn-secundario" style="padding:4px 10px; font-size:12px;">
+                            Guardar
+                        </button>
+                    </form>
+                    {% else %}
+                    <span class="text-gris" style="font-size:12px;">Tu propia cuenta</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if u.usuario != usuario_actual %}
+                    <form method="POST" action="/usuarios/{{ u.usuario }}/eliminar"
+                          onsubmit="return confirm('¿Eliminar al usuario {{ u.usuario }}?')">
+                        <button type="submit" style="background:none; border:none;
+                                color:#ef4444; cursor:pointer; font-size:12px;
+                                font-weight:600;">Eliminar</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="vacio">
+        <div class="icono">👤</div>
+        <p>No hay usuarios registrados.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

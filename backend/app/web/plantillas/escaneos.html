@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t("escaneos.titulo") }} - IoT-Guardian{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>{{ t("escaneos.titulo") }}</h1>
+    {% if usuario_es_admin %}
+    <a href="/escaneos/nuevo" class="btn btn-primario">{{ t("nav.nuevo") }}</a>
+    {% endif %}
+</div>
+
+<div class="tarjeta">
+    {% if escaneos %}
+    <div class="tabla-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>{{ t("escaneos.col_nombre") }}</th>
+                <th>{{ t("escaneos.col_red") }}</th>
+                <th>{{ t("escaneos.col_estado") }}</th>
+                <th>{{ t("escaneos.col_iniciado") }}</th>
+                <th>{{ t("escaneos.col_completado") }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in escaneos %}
+            <tr>
+                <td class="text-gris">#{{ e.id }}</td>
+                <td>{{ e.nombre or '' }}</td>
+                <td class="monospace">{{ e.rango_cidr }}</td>
+                <td><span class="estado {{ e.estado }}">{{ t('estado.' + e.estado) }}</span></td>
+                <td class="text-gris">{{ e.iniciado_en | fecha_legible }}</td>
+                <td class="text-gris">{{ e.completado_en | fecha_legible }}</td>
+                <td style="display:flex; gap:8px; align-items:center;">
+                    <a href="/escaneos/{{ e.id }}">{{ t("btn.ver") }}</a>
+                    {% if usuario_es_admin %}
+                    <button onclick="abrirModalRepetirLista('{{ e.id }}', '{{ e.rango_cidr }}', '{{ e.nombre or '' }}')"
+                            style="background:none;border:none;color:var(--acento);cursor:pointer;font-size:12px;font-weight:600;">🔁</button>
+                    <form method="POST" action="/escaneos/{{ e.id }}/eliminar"
+                          onsubmit="return confirm('¿Eliminar escaneo #{{ e.id }}?')"
+                          style="margin:0;">
+                        <button type="submit" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:12px;font-weight:600;">🗑</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="vacio">
+        <div class="icono">📋</div>
+        <p>{{ t("escaneos.sin_datos") }}</p>
+        <br>
+        {% if usuario_es_admin %}
+        <a href="/escaneos/nuevo" class="btn btn-primario">{{ t("panel.primer_escaneo") }}</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal repetir desde lista -->
+<div id="modal-repetir-lista" style="display:none; position:fixed; inset:0;
+     background:rgba(0,0,0,0.6); z-index:200; align-items:center; justify-content:center;">
+    <div style="background:var(--superficie); border-radius:12px; padding:28px 32px;
+                width:100%; max-width:440px; box-shadow:var(--sombra-md);
+                border:1px solid var(--borde); margin:16px;">
+        <h3 style="font-size:16px; font-weight:700; margin-bottom:16px;">{{ t("detalle.repetir") }}</h3>
+        <form id="form-repetir-lista" method="POST">
+            <div class="campo">
+                <label>{{ t("nuevo.rango_label") }}</label>
+                <input type="text" id="modal-rango" disabled
+                       style="background:var(--superficie2); color:var(--texto2);">
+            </div>
+            <div class="campo">
+                <label>{{ t("nuevo.nombre_label") }}</label>
+                <input type="text" id="modal-nombre-lista" name="nombre"
+                       placeholder="{{ t('nuevo.nombre_placeholder') }}" maxlength="80">
+            </div>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <button type="submit" class="btn btn-primario">🔁 {{ t("detalle.repetir")[2:] if t("detalle.repetir").startswith("🔁") else t("detalle.repetir") }}</button>
+                <button type="button" onclick="cerrarModalRepetirLista()"
+                        class="btn btn-secundario">{{ t("btn.cancelar") }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function abrirModalRepetirLista(id, rango, nombre) {
+    const m = document.getElementById('modal-repetir-lista');
+    document.getElementById('form-repetir-lista').action = '/escaneos/' + id + '/repetir';
+    document.getElementById('modal-rango').value = rango;
+    document.getElementById('modal-nombre-lista').value = nombre ? nombre + ' (repetición)' : '';
+    m.style.display = 'flex';
+    setTimeout(() => document.getElementById('modal-nombre-lista').focus(), 50);
+}
+function cerrarModalRepetirLista() {
+    document.getElementById('modal-repetir-lista').style.display = 'none';
+}
+document.getElementById('modal-repetir-lista').addEventListener('click', function(e) {
+    if (e.target === this) cerrarModalRepetirLista();
+});
+</script>
+{% endblock %}

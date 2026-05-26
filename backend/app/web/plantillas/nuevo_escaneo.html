@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t("nuevo.titulo") }} - IoT-Guardian{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>{{ t("nuevo.titulo") }}</h1>
+    <a href="/escaneos" class="btn btn-secundario">{{ t("btn.volver") }}</a>
+</div>
+
+<div class="tarjeta" style="max-width: 560px;">
+    <h2>{{ t("nuevo.configurar") }}</h2>
+    <form method="POST">
+        <div class="campo">
+            <label for="nombre">
+                {{ t("nuevo.nombre_label") }}
+                <span style="font-weight:400; color:var(--texto2);">{{ t("nuevo.nombre_opcional") }}</span>
+            </label>
+            <input type="text" id="nombre" name="nombre"
+                   placeholder="{{ t('nuevo.nombre_placeholder') }}"
+                   value="{{ request.form.get('nombre', '') }}"
+                   maxlength="80">
+            <div class="ayuda">{{ t("nuevo.nombre_ayuda") }}</div>
+        </div>
+        <div class="campo">
+            <label for="rango_cidr">{{ t("nuevo.rango_label") }}</label>
+            <input type="text" id="rango_cidr" name="rango_cidr"
+                   placeholder="192.168.1.0/24"
+                   value="{{ request.form.get('rango_cidr', '') }}"
+                   required>
+            <div class="ayuda">
+                {% if idioma == 'en' %}
+                Network range: <code>192.168.1.0/24</code> (254 hosts) ·
+                Single device: <code>192.168.1.100/32</code>
+                {% else %}
+                Rango de red: <code>192.168.1.0/24</code> (254 equipos) ·
+                Dispositivo individual: <code>192.168.1.100/32</code>
+                {% endif %}
+            </div>
+        </div>
+        <div style="background:#ebf8ff; border:1px solid #bee3f8; border-radius:6px;
+                    padding:12px; margin-bottom:8px; font-size:12px; color:#2c5282;">
+            {{ t("nuevo.aviso") }}
+        </div>
+        <div style="background:var(--superficie2); border:1px solid var(--borde);
+                    border-radius:6px; padding:12px; margin-bottom:16px; font-size:12px;
+                    color:var(--texto2); line-height:1.6;">
+            ⏱ {% if idioma == 'en' %}
+            <strong>Estimated scan time:</strong> 1-2 minutes per device for wired/fast networks.
+            IoT devices on WiFi (ESP32, Tuya, cameras, sensors) may take up to 90 seconds each
+            due to variable wireless latency. A typical home network (/24) with 10-15 devices
+            takes 8-15 minutes. The page updates automatically - you can navigate away and return.
+            {% else %}
+            <strong>Tiempo estimado:</strong> 1-2 minutos por dispositivo en redes cableadas o rápidas.
+            Los dispositivos IoT en WiFi (ESP32, Tuya, camaras, sensores) pueden tardar hasta
+            90 segundos cada uno por la latencia variable de las redes inalambricas.
+            Una red domestica tipica (/24) con 10-15 dispositivos tarda entre 8 y 15 minutos.
+            La pagina se actualiza automaticamente - puedes navegar y volver cuando quieras.
+            {% endif %}
+        </div>
+        <button type="submit" class="btn btn-primario">{{ t("nuevo.btn_iniciar") }}</button>
+    </form>
+</div>
+{% endblock %}
